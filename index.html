@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2328">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Conversor">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Conversor de gasto · Q · US$ · L · COP</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#ffffff; --ink:#1f2328; --muted:#6b6f76; --line:#e6e1d8;
+    --hnl:#1d5fa8; --cop:#b8860b; --usd:#2f7d4f; --gtq:#7a3e9d; --accent:#1f2328;
+    --soft:#f1ede6; --warn:#a14a1a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(60px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+  .amount,input[type=text],input[type=number],select{font-size:16px}
+  input.amount{font-size:2rem}
+  .btn,.chip{min-height:44px}
+  #copyBox{width:100%;min-height:120px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.4 inherit;display:none}
+  header h1{font-size:1.55rem;margin:0 0 4px;letter-spacing:-.01em}
+  header p{margin:0;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+  .card h2{font-size:1.02rem;margin:0 0 12px}
+  .card h2 small{font-weight:400;color:var(--muted)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  input,select,button{font:inherit}
+  input[type=text],input[type=number],select{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid #c9d8ee;border-color:#9db7dc}
+  .amount{font-size:2rem;font-weight:600;width:100%;padding:12px 14px;border-radius:12px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:8px 14px;cursor:pointer;color:var(--ink)}
+  .chip[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .hint{color:var(--muted);font-size:.86rem;margin-top:8px}
+  .results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .res{border-radius:14px;padding:16px;border:1px solid var(--line);background:var(--soft)}
+  .res .lbl{font-size:.85rem;color:var(--muted)}
+  .res .val{font-size:1.9rem;font-weight:700;letter-spacing:-.01em;word-break:break-word}
+  .res.hnl .val{color:var(--hnl)} .res.cop .val{color:var(--cop)}
+  .others{margin-top:10px;color:var(--muted);font-size:.95rem}
+  .others b{color:var(--ink);font-weight:600}
+  .fee{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap;font-size:.93rem}
+  .fee input[type=number]{width:80px}
+  .quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  .q{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:.95rem}
+  .q b{display:block;font-size:.82rem;color:var(--muted);font-weight:500;margin-bottom:2px}
+  .eq{display:flex;flex-direction:column;gap:6px}
+  .eq div{font-size:.98rem}
+  .eq .n{font-weight:700;font-variant-numeric:tabular-nums}
+  details{margin-top:12px}
+  summary{cursor:pointer;color:var(--muted);font-size:.92rem}
+  .refrow{display:grid;grid-template-columns:1fr 120px 90px 34px;gap:8px;margin-top:8px}
+  .refrow input,.refrow select{padding:7px 9px;min-width:0}
+  .btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:10px;padding:9px 14px;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  .btn.small{padding:6px 10px;font-size:.88rem}
+  .x{border:none;background:none;color:var(--muted);cursor:pointer;font-size:1.1rem}
+  .x:hover{color:var(--warn)}
+  .list{margin-top:12px}
+  .item{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.95rem}
+  .item .orig{color:var(--muted);font-size:.85rem}
+  .conv{display:flex;gap:12px;align-items:baseline}
+  .item .h{color:var(--hnl);font-variant-numeric:tabular-nums}
+  .item .c{color:var(--cop);font-variant-numeric:tabular-nums}
+  .tot{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:1.05rem}
+  .tot span b{font-size:1.25rem}
+  .rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .rates label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:4px}
+  .rates input{width:100%}
+  .status{font-size:.86rem;color:var(--muted);margin-top:10px}
+  .status.err{color:var(--warn)}
+  .empty{color:var(--muted);font-size:.92rem;padding:6px 0}
+  @media (max-width:560px){.results{grid-template-columns:1fr}.refrow{grid-template-columns:1fr 90px 76px 28px}.conv{flex-direction:column;align-items:flex-end;gap:2px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Conversor de gasto</h1>
+    <p>Escribe un monto en quetzales o dólares y míralo en lo que conoces de verdad: lempiras y pesos colombianos.</p>
+  </header>
+
+  <!-- CONVERSOR -->
+  <section class="card">
+    <input id="amount" class="amount" type="text" inputmode="decimal" placeholder="0" autocomplete="off" autofocus>
+    <div class="chips" id="chips"></div>
+    <div class="hint" id="parsed">Puedes escribir 1500, 1.500, 1,500.50 o 1.500,50.</div>
+
+    <div class="results">
+      <div class="res hnl"><div class="lbl">En lempiras</div><div class="val" id="outHNL">L 0.00</div></div>
+      <div class="res cop"><div class="lbl">En pesos colombianos</div><div class="val" id="outCOP">$ 0</div></div>
+    </div>
+    <div class="others" id="others"></div>
+
+    <div class="fee">
+      <label><input type="checkbox" id="feeOn"> Sumar comisión de</label>
+      <input type="number" id="feePct" value="3" min="0" step="0.5"> %
+      <span class="hint" style="margin:0">(tarjeta en el exterior o casa de cambio; suele estar entre 2 % y 5 %)</span>
+    </div>
+
+    <div class="row" style="margin-top:16px">
+      <input type="text" id="desc" placeholder="¿Qué es? (opcional: hotel, cena, bus…)" style="flex:1;min-width:200px">
+      <button class="btn" id="addBtn">Agregar a la cuenta</button>
+    </div>
+  </section>
+
+  <!-- DIMENSIONAR -->
+  <section class="card">
+    <h2>Para dimensionarlo <small>· en cosas que pagas seguido</small></h2>
+    <div class="eq" id="eqList"></div>
+    <div class="eq" id="hoursOut" style="margin-top:8px"></div>
+    <details>
+      <summary>Editar mis referencias</summary>
+      <div id="refs"></div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost small" id="addRef">+ Agregar referencia</button></div>
+      <div class="hint">Los precios que vienen de ejemplo son aproximados; ajústalos a lo que pagas tú.</div>
+      <div style="margin-top:16px;font-size:.93rem">
+        <b>Horas de trabajo</b> <span class="hint">(opcional: cuánto te cuesta en tiempo)</span>
+        <div class="row" style="margin-top:8px">
+          Ingreso mensual <input type="text" id="incAmt" inputmode="decimal" placeholder="0" style="width:140px">
+          <select id="incCur"></select>
+          Horas al mes <input type="number" id="incHrs" value="160" min="1" style="width:90px">
+        </div>
+        <div class="hint">Esto solo se guarda en este navegador, en tu computador.</div>
+      </div>
+    </details>
+  </section>
+
+  <!-- CUENTA -->
+  <section class="card">
+    <h2>Cuenta del viaje <small>· lo que vas agregando</small></h2>
+    <div class="list" id="list"></div>
+    <div class="tot" id="totals"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost small" id="copyBtn">Copiar resumen</button>
+      <button class="btn ghost small" id="clearBtn">Vaciar cuenta</button>
+    </div>
+    <textarea id="copyBox" readonly></textarea>
+  </section>
+
+  <!-- REGLA RAPIDA -->
+  <section class="card">
+    <h2>Para hacer la cuenta mental</h2>
+    <div class="quick" id="quick"></div>
+  </section>
+
+  <!-- TASAS -->
+  <section class="card">
+    <h2>Tasas de cambio <small>· cuánto vale 1 dólar</small></h2>
+    <div class="rates" id="rates"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn small" id="fetchBtn">Actualizar desde internet</button>
+      <button class="btn ghost small" id="resetBtn">Volver a las tasas de fábrica</button>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // ---------- Datos base ----------
+  const CUR = {
+    GTQ:{name:"Quetzales",   sym:"Q",   loc:"es-GT", dec:2},
+    USD:{name:"Dólares",     sym:"US$", loc:"en-US", dec:2},
+    HNL:{name:"Lempiras",    sym:"L",   loc:"en-US", dec:2},
+    COP:{name:"Pesos col.",  sym:"$",   loc:"es-CO", dec:0}
+  };
+  const ORDER = ["GTQ","USD","HNL","COP"];
+  // Tasas de fábrica (unidades por 1 USD). Fuentes: BCH 01-12-2026 (compra), Banguat 23-11-2026, TRM 01-12-2026.
+  const FACTORY = {
+    rates:{USD:1, GTQ:7.64059, HNL:26.9237, COP:3495.77},
+    date:"2026-12-01",
+    source:"Tasas de fábrica (BCH, Banguat y TRM, inicios de dic. 2026)"
+  };
+  const DEFAULT_REFS = [
+    {name:"almuerzos corrientes en Medellín", price:20000, cur:"COP"},
+    {name:"viajes en el Metro de Medellín", price:3800,  cur:"COP"},
+    {name:"baleadas sencillas",             price:30,    cur:"HNL"},
+    {name:"galones de gasolina en Honduras",price:110,   cur:"HNL"}
+  ];
+
+  // ---------- Almacenamiento local (seguro) ----------
+  const KEY = "conversor-gasto-v1";
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+  const saved = load();
+  const state = {
+    from: saved.from || "GTQ",
+    rates: saved.rates || {...FACTORY.rates},
+    rateDate: saved.rateDate || FACTORY.date,
+    rateSource: saved.rateSource || FACTORY.source,
+    feeOn: !!saved.feeOn,
+    feePct: saved.feePct ?? 3,
+    refs: saved.refs || DEFAULT_REFS.map(r=>({...r})),
+    income: saved.income || {amt:"", cur:"HNL", hrs:160},
+    items: saved.items || []
+  };
+
+  // ---------- Utilidades ----------
+  const $ = id => document.getElementById(id);
+  function parseAmount(raw){
+    let s = String(raw||"").replace(/[^\d.,-]/g,"");
+    if(!s) return NaN;
+    const hasDot = s.includes("."), hasCom = s.includes(",");
+    if(hasDot && hasCom){
+      const decSep = s.lastIndexOf(".") > s.lastIndexOf(",") ? "." : ",";
+      const thSep = decSep === "." ? "," : ".";
+      s = s.split(thSep).join("").replace(decSep,".");
+    } else if(hasDot || hasCom){
+      const sep = hasDot ? "." : ",";
+      const parts = s.split(sep);
+      if(parts.length > 2) s = parts.join("");               // 1.500.000
+      else if(parts[1].length === 3) s = parts.join("");     // 1.500 o 1,500 -> mil quinientos
+      else s = parts.join(".");                              // 12,5 o 12.50
+    }
+    return parseFloat(s);
+  }
+  function fmt(v, cur){
+    const c = CUR[cur];
+    if(!isFinite(v)) v = 0;
+    const n = new Intl.NumberFormat(c.loc,{minimumFractionDigits:c.dec, maximumFractionDigits:c.dec}).format(v);
+    return c.sym + " " + n;
+  }
+  function fmtN(v, d){ return new Intl.NumberFormat("es-CO",{maximumFractionDigits:d}).format(v); }
+  function convert(v, from, to){ return v / state.rates[from] * state.rates[to]; }
+  function currentAmount(){
+    const v = parseAmount($("amount").value);
+    if(!isFinite(v)) return 0;
+    return state.feeOn ? v * (1 + (Number(state.feePct)||0)/100) : v;
+  }
+
+  // ---------- Selector de moneda ----------
+  function renderChips(){
+    $("chips").innerHTML = ORDER.map(k =>
+      `<button class="chip" data-c="${k}" aria-pressed="${state.from===k}">${CUR[k].sym} ${CUR[k].name}</button>`).join("");
+    $("chips").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+      state.from = b.dataset.c; save(); renderChips(); update(); $("amount").focus();
+    });
+  }
+
+  // ---------- Cálculo principal ----------
+  function update(){
+    const raw = parseAmount($("amount").value);
+    const v = currentAmount();
+    $("parsed").textContent = isFinite(raw) && $("amount").value.trim()
+      ? `Leído como ${fmt(raw, state.from)}` + (state.feeOn ? ` · con ${state.feePct} % de comisión: ${fmt(v, state.from)}` : "")
+      : "Puedes escribir 1500, 1.500, 1,500.50 o 1.500,50.";
+    $("outHNL").textContent = fmt(convert(v, state.from, "HNL"), "HNL");
+    $("outCOP").textContent = fmt(convert(v, state.from, "COP"), "COP");
+    const rest = ORDER.filter(k => k!=="HNL" && k!=="COP" && k!==state.from);
+    $("others").innerHTML = rest.length ? "También: " + rest.map(k => `<b>${fmt(convert(v, state.from, k), k)}</b>`).join(" · ") : "";
+    renderEquivalences(v);
+  }
+
+  // ---------- Equivalencias ----------
+  function renderEquivalences(v){
+    const box = $("eqList");
+    if(!v){ box.innerHTML = `<div class="empty">Escribe un monto arriba para verlo en almuerzos, pasajes y lo que tú definas.</div>`; $("hoursOut").innerHTML=""; return; }
+    box.innerHTML = state.refs.filter(r => r.name && r.price > 0).map(r => {
+      const n = convert(v, state.from, r.cur) / r.price;
+      const d = n < 10 ? 1 : 0;
+      return `<div>≈ <span class="n">${fmtN(n, d)}</span> ${r.name} <span class="hint">(a ${fmt(r.price, r.cur)})</span></div>`;
+    }).join("") || `<div class="empty">Agrega referencias en “Editar mis referencias”.</div>`;
+
+    const inc = parseAmount(state.income.amt), hrs = Number(state.income.hrs)||0;
+    if(inc > 0 && hrs > 0){
+      const perHour = inc / hrs;                          // en moneda del ingreso
+      const hours = convert(v, state.from, state.income.cur) / perHour;
+      const txt = hours < 1 ? `${fmtN(hours*60,0)} minutos` : hours < 8*5 ? `${fmtN(hours,1)} horas` : `${fmtN(hours/8,1)} jornadas de 8 horas`;
+      $("hoursOut").innerHTML = `<div>≈ <span class="n">${txt}</span> de tu trabajo</div>`;
+    } else $("hoursOut").innerHTML = "";
+  }
+
+  function renderRefs(){
+    $("refs").innerHTML = state.refs.map((r,i) => `
+      <div class="refrow">
+        <input type="text" data-i="${i}" data-f="name" value="${r.name.replace(/"/g,"&quot;")}" placeholder="nombre (en plural)">
+        <input type="text" data-i="${i}" data-f="price" value="${r.price}" inputmode="decimal" placeholder="precio">
+        <select data-i="${i}" data-f="cur">${ORDER.map(k=>`<option value="${k}" ${k===r.cur?"selected":""}>${k}</option>`).join("")}</select>
+        <button class="x" data-del="${i}" title="Quitar">×</button>
+      </div>`).join("");
+    $("refs").querySelectorAll("[data-f]").forEach(el => el.oninput = el.onchange = () => {
+      const r = state.refs[el.dataset.i], f = el.dataset.f;
+      r[f] = f === "price" ? (parseAmount(el.value)||0) : el.value;
+      save(); update();
+    });
+    $("refs").querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+      state.refs.splice(Number(b.dataset.del),1); save(); renderRefs(); update();
+    });
+  }
+
+  // ---------- Cuenta ----------
+  function renderList(){
+    const box = $("list");
+    if(!state.items.length){ box.innerHTML = `<div class="empty">Aún no hay gastos. Escribe un monto y pulsa “Agregar a la cuenta” (o Enter).</div>`; $("totals").innerHTML=""; return; }
+    box.innerHTML = state.items.map((it,i) => `
+      <div class="item">
+        <div>${it.desc ? it.desc.replace(/</g,"&lt;") : "Gasto " + (i+1)} <div class="orig">${fmt(it.amt, it.cur)}${it.fee?` · incl. ${it.fee} % comisión`:""}</div></div>
+        <div class="conv"><div class="h">${fmt(convert(it.amt, it.cur, "HNL"), "HNL")}</div>
+        <div class="c">${fmt(convert(it.amt, it.cur, "COP"), "COP")}</div></div>
+        <button class="x" data-del="${i}" title="Quitar">×</button>
+      </div>`).join("");
+    box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+      state.items.splice(Number(b.dataset.del),1); save(); renderList();
+    });
+    const tUSD = state.items.reduce((s,it) => s + convert(it.amt, it.cur, "USD"), 0);
+    $("totals").innerHTML = `
+      <span>Total: <b style="color:var(--hnl)">${fmt(convert(tUSD,"USD","HNL"),"HNL")}</b></span>
+      <span><b style="color:var(--cop)">${fmt(convert(tUSD,"USD","COP"),"COP")}</b></span>
+      <span class="hint" style="margin:0;align-self:center">${fmt(tUSD,"USD")} · ${fmt(convert(tUSD,"USD","GTQ"),"GTQ")}</span>`;
+  }
+  function addItem(){
+    const v = currentAmount();
+    if(!v) { $("amount").focus(); return; }
+    state.items.push({desc:$("desc").value.trim(), amt:v, cur:state.from, fee: state.feeOn ? Number(state.feePct)||0 : 0});
+    save(); renderList();
+    $("desc").value = ""; $("amount").value = ""; update(); $("amount").focus();
+  }
+
+  // ---------- Regla rápida ----------
+  function renderQuick(){
+    const lines = [
+      ["1 quetzal",  1,   "GTQ"],
+      ["1 dólar",    1,   "USD"],
+      ["100 lempiras",100,"HNL"],
+      ["10.000 pesos",10000,"COP"]
+    ];
+    $("quick").innerHTML = lines.map(([lbl,v,c]) => {
+      const targets = ["HNL","COP"].filter(k=>k!==c);
+      if(c==="HNL") targets.push("USD");
+      if(c==="COP") targets.push("USD");
+      return `<div class="q"><b>${lbl}</b>${targets.map(k=>fmt(convert(v,c,k),k)).join(" · ")}</div>`;
+    }).join("");
+  }
+
+  // ---------- Tasas ----------
+  function renderRates(){
+    $("rates").innerHTML = ["GTQ","HNL","COP"].map(k => `
+      <div><label>1 US$ en ${CUR[k].name.toLowerCase()} (${k})</label>
+      <input type="text" inputmode="decimal" data-r="${k}" value="${state.rates[k]}"></div>`).join("");
+    $("rates").querySelectorAll("[data-r]").forEach(el => el.onchange = () => {
+      const n = parseFloat(String(el.value).replace(",", "."));
+      if(n > 0){
+        state.rates[el.dataset.r] = n;
+        state.rateDate = new Date().toISOString().slice(0,10);
+        state.rateSource = "Editada a mano";
+        save(); refreshAll();
+      } else el.value = state.rates[el.dataset.r];
+    });
+    const days = Math.floor((Date.now() - new Date(state.rateDate+"T12:00:00").getTime())/86400000);
+    const age = days <= 0 ? "hoy" : days === 1 ? "hace 1 día" : `hace ${days} días`;
+    $("status").className = "status" + (days > 14 ? " err" : "");
+    $("status").textContent = `Tasas del ${state.rateDate} (${age}) · ${state.rateSource}` + (days > 14 ? " · conviene actualizarlas." : "");
+  }
+
+  async function fetchRates(){
+    const st = $("status");
+    st.className = "status"; st.textContent = "Consultando…";
+    const sources = [
+      async () => {
+        const r = await fetch("https://open.er-api.com/v6/latest/USD", {cache:"no-store"});
+        const j = await r.json();
+        if(j.result !== "success") throw new Error("respuesta inválida");
+        return {GTQ:j.rates.GTQ, HNL:j.rates.HNL, COP:j.rates.COP, src:"open.er-api.com"};
+      },
+      async () => {
+        const r = await fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json", {cache:"no-store"});
+        const j = await r.json();
+        return {GTQ:j.usd.gtq, HNL:j.usd.hnl, COP:j.usd.cop, src:"currency-api (jsDelivr)"};
+      }
+    ];
+    for(const s of sources){
+      try{
+        const r = await s();
+        if([r.GTQ,r.HNL,r.COP].every(x => x > 0)){
+          state.rates = {USD:1, GTQ:r.GTQ, HNL:r.HNL, COP:r.COP};
+          state.rateDate = new Date().toISOString().slice(0,10);
+          state.rateSource = "Mercado vía " + r.src;
+          save(); refreshAll(); return;
+        }
+      }catch(e){ /* probar la siguiente fuente */ }
+    }
+    st.className = "status err";
+    st.textContent = "No se pudo consultar en línea desde aquí. Sigues con las tasas guardadas; puedes escribirlas a mano arriba.";
+  }
+
+  // ---------- Copiar resumen ----------
+  async function copySummary(){
+    if(!state.items.length) return;
+    const tUSD = state.items.reduce((s,it) => s + convert(it.amt, it.cur, "USD"), 0);
+    const lines = state.items.map((it,i) => `• ${it.desc || "Gasto "+(i+1)}: ${fmt(it.amt,it.cur)} = ${fmt(convert(it.amt,it.cur,"HNL"),"HNL")} = ${fmt(convert(it.amt,it.cur,"COP"),"COP")}`);
+    lines.push(`Total: ${fmt(convert(tUSD,"USD","HNL"),"HNL")} · ${fmt(convert(tUSD,"USD","COP"),"COP")} · ${fmt(tUSD,"USD")}`);
+    lines.push(`(Tasas del ${state.rateDate})`);
+    const text = lines.join("\n");
+    try{ await navigator.clipboard.writeText(text); $("copyBtn").textContent = "¡Copiado!"; }
+    catch(e){ const b=$("copyBox"); b.value=text; b.style.display="block"; b.focus(); b.select(); }
+    setTimeout(()=> $("copyBtn").textContent = "Copiar resumen", 1500);
+  }
+
+  function refreshAll(){ renderRates(); renderQuick(); update(); renderList(); }
+
+  // ---------- Eventos ----------
+  $("amount").addEventListener("input", update);
+  $("amount").addEventListener("keydown", e => { if(e.key === "Enter") addItem(); });
+  $("desc").addEventListener("keydown", e => { if(e.key === "Enter") addItem(); });
+  $("addBtn").onclick = addItem;
+  $("feeOn").checked = state.feeOn; $("feePct").value = state.feePct;
+  $("feeOn").onchange = () => { state.feeOn = $("feeOn").checked; save(); update(); };
+  $("feePct").oninput = () => { state.feePct = $("feePct").value; save(); update(); };
+  $("addRef").onclick = () => { state.refs.push({name:"", price:0, cur:"COP"}); save(); renderRefs(); };
+  $("incCur").innerHTML = ORDER.map(k=>`<option value="${k}">${CUR[k].name} (${k})</option>`).join("");
+  $("incAmt").value = state.income.amt; $("incCur").value = state.income.cur; $("incHrs").value = state.income.hrs;
+  ["incAmt","incCur","incHrs"].forEach(id => $(id).oninput = $(id).onchange = () => {
+    state.income = {amt:$("incAmt").value, cur:$("incCur").value, hrs:$("incHrs").value}; save(); update();
+  });
+  let armed = null;
+  $("clearBtn").onclick = () => {
+    if(!state.items.length) return;
+    if(!armed){ $("clearBtn").textContent = "¿Seguro? Toca otra vez"; armed = setTimeout(()=>{ armed=null; $("clearBtn").textContent="Vaciar cuenta"; }, 3000); return; }
+    clearTimeout(armed); armed = null; $("clearBtn").textContent = "Vaciar cuenta";
+    state.items = []; save(); renderList();
+  };
+  $("copyBtn").onclick = copySummary;
+  $("fetchBtn").onclick = fetchRates;
+  $("resetBtn").onclick = () => { state.rates = {...FACTORY.rates}; state.rateDate = FACTORY.date; state.rateSource = FACTORY.source; save(); refreshAll(); };
+
+  renderChips(); renderRefs(); refreshAll();
+  try{ if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
+})();
+</script>
+</body>
+</html>
